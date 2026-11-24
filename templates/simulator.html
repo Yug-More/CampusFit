@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}Decision Simulator | CampusFit{% endblock %}
+
+{% block content %}
+<h1>CampusFit Decision Simulator</h1>
+<p>Decide how much affordability, graduation rate, and earnings matter to you, then see how colleges rank under those priorities. Change the weights to compare different what-if choices.</p>
+<section aria-labelledby="priorities-heading">
+    <h2 id="priorities-heading">Your priorities</h2>
+    <p>Data source: <strong>{{ source }}</strong>. Loaded records: {{ record_count }}.</p>
+    {% if validation_messages %}
+    <div class="validation-message" role="alert">
+        <ul>{% for message in validation_messages %}<li>{{ message }}</li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+    <form id="simulator-form" method="get" action="{{ url_for('simulator') }}">
+        <div class="filter-grid">
+            {% for category, label in weight_labels.items() %}
+            <div class="form-field">
+                <label for="{{ category }}-weight">{{ label }} weight</label>
+                <input id="{{ category }}-weight" name="{{ category }}" type="number" min="0" max="{{ maximum_weight }}" step="1" inputmode="numeric" value="{{ selected[category] }}" aria-describedby="weight-help">
+            </div>
+            {% endfor %}
+            <div class="form-field">
+                <label for="state">State</label>
+                <select id="state" name="state">
+                    <option value="">All states</option>
+                    {% if selected.state and selected.state not in states %}<option value="{{ selected.state }}" selected>Unavailable: {{ selected.state }}</option>{% endif %}
+                    {% for state in states %}<option value="{{ state }}"{% if selected.state == state %} selected{% endif %}>{{ state }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="form-field">
+                <label for="institution-type">Institution type</label>
+                <select id="institution-type" name="institution_type">
+                    <option value="">All institution types</option>
+                    {% if selected.institution_type and selected.institution_type not in institution_types %}<option value="{{ selected.institution_type }}" selected>Unavailable: {{ selected.institution_type }}</option>{% endif %}
+                    {% for institution_type in institution_types %}<option value="{{ institution_type }}"{% if selected.institution_type == institution_type %} selected{% endif %}>{{ institution_type }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="form-field">
+                <label for="limit">Number of results</label>
+                <select id="limit" name="limit">
+                    {% if selected.limit not in result_limits %}<option value="{{ selected.limit }}" selected>Unavailable: {{ selected.limit }}</option>{% endif %}
+                    {% for value, label in result_limits.items() %}<option value="{{ value }}"{% if selected.limit == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select>
+            </div>
+        </div>
+        <p id="weight-help"><small>Weights go from 0 (ignore this factor) to {{ maximum_weight }} (matters most). CampusFit turns them into percentages that add up to 100%.</small></p>
+    </form>
+    <div class="form-actions">
+        <button type="submit" form="simulator-form">Calculate Rankings</button>
+        <form id="reset-simulator" method="get" action="{{ url_for('simulator') }}">
+            <button type="submit" class="secondary-button">Reset</button>
+        </form>
+    </div>
+</section>
+<section aria-labelledby="results-heading">
+    <h2 id="results-heading">Ranked colleges</h2>
+    {% if result %}
+    <p>Weights used: affordability {{ '{:.1%}'.format(result.weights.affordability) }}, graduation rate {{ '{:.1%}'.format(result.weights.graduation) }}, median earnings {{ '{:.1%}'.format(result.weights.earnings) }}.</p>
+    <p>Colleges considered: {{ result.considered_count }}. Excluded for missing data: {{ result.excluded_count }}. Ranked: {{ result.ranked_count }}. Displayed: {{ result.colleges|length }}.</p>
+    <p>Each score runs from 0 to 100 and only compares the colleges in this list. A college is left out when it is missing tuition, graduation, or earnings data for a factor with a weight above 0. The score reflects your priorities, not an official measure of college quality.</p>
+    {% if result.colleges %}
+    <div class="results-table" role="region" aria-label="Ranked colleges table; scroll horizontally on narrow screens" tabindex="0">
+    <table>
+        <caption>Colleges ranked by your weighted score</caption>
+        <thead>
+            <tr>
+                <th scope="col">Rank</th>
+                <th scope="col">Institution</th>
+                <th scope="col">Location</th>
+                <th scope="col">Type</th>
+                <th scope="col">In-state tuition and fees</th>
+                <th scope="col">Graduation rate (150% time)</th>
+                <th scope="col">Median earnings (10 years)</th>
+                <th scope="col">Weighted score</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for college in result.colleges %}
+            <tr>
+                <td>{{ college.rank }}</td>
+                <th scope="row">{{ college.name }}</th>
+                <td>{{ [college.city, college.state]|select|join(', ') or 'Not available' }}</td>
+                <td>{{ college.institution_type or 'Not available' }}</td>
+                <td>{{ '${:,.0f}'.format(college.tuition_in_state) if college.tuition_in_state is not none else 'Not available' }}</td>
+                <td>{{ '{:.1%}'.format(college.graduation_rate) if college.graduation_rate is not none else 'Not available' }}</td>
+                <td>{{ '${:,.0f}'.format(college.median_earnings) if college.median_earnings is not none else 'Not available' }}</td>
+                <td>{{ '{:.1f}'.format(college.score) }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    {% elif not record_count %}
+    <p>No college records are available. Restore the committed sample files or refresh the data in the College Explorer.</p>
+    {% elif not result.considered_count %}
+    <p>No colleges match these filters. Choose another state or institution type, or use Reset.</p>
+    {% else %}
+    <p>Every matching college is missing data for a factor you weighted. Set that weight to 0 or broaden the filters.</p>
+    {% endif %}
+    {% else %}
+    <p>Fix the settings above to calculate rankings.</p>
+    {% endif %}
+</section>
+{% endblock %}

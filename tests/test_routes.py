@@ -32,11 +32,12 @@ class RouteTests(unittest.TestCase):
     def test_simulator_returns_successfully(self):
         self.assertEqual(self.client.get("/simulator").status_code, 200)
 
-    def test_simulator_is_temporary_placeholder(self):
+    def test_simulator_shows_priority_form_instead_of_placeholder(self):
         response = self.client.get("/simulator")
         page = response.get_data(as_text=True)
-        self.assertIn("Temporary placeholder", page)
-        self.assertIn("Decision Simulator is under development", page)
+        self.assertIn("CampusFit Decision Simulator", page)
+        self.assertIn("Calculate Rankings", page)
+        self.assertNotIn("Temporary placeholder", page)
 
 
 class ExplorerDataTests(unittest.TestCase):

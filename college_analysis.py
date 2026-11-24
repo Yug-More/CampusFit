@@ -16,6 +16,10 @@ SCORE_FIELDS = {
     "earnings": "median_earnings",
 }
 NEUTRAL_SCORE = 50.0
+DEFAULT_WEIGHT = "5"
+MAXIMUM_WEIGHT = 10
+SIMULATOR_LIMITS = {"5": "5", "10": "10", "20": "20", "all": "All"}
+DEFAULT_LIMIT = "10"
 
 
 def to_number(value):
@@ -139,6 +143,46 @@ def build_result_rows(ranked, college_records):
         college["score"] = float(ranked.loc[position, "final_score"])
         rows.append(college)
     return rows
+
+
+def validate_simulator_settings(query, states, institution_types):
+    """Keep submitted values for the form, while returning safe simulator settings."""
+    selected = {}
+    for category in WEIGHT_LABELS:
+        selected[category] = query.get(category, DEFAULT_WEIGHT).strip()
+    selected["state"] = query.get("state", "").strip()
+    selected["institution_type"] = query.get("institution_type", "").strip()
+    selected["limit"] = query.get("limit", DEFAULT_LIMIT).strip()
+
+    messages = []
+    weights = {}
+    weights_are_valid = True
+    for category, label in WEIGHT_LABELS.items():
+        number = to_number(selected[category])
+        if number is None or number < 0 or number > MAXIMUM_WEIGHT:
+            messages.append(f"{label} weight must be a number from 0 to {MAXIMUM_WEIGHT}.")
+            weights_are_valid = False
+        weights[category] = number
+
+    settings = {
+        "weights": weights if weights_are_valid else None,
+        "state": selected["state"],
+        "institution_type": selected["institution_type"],
+        "limit": None,
+    }
+    if selected["state"] and selected["state"] not in states:
+        messages.append("The selected state is unavailable in this dataset. This filter was ignored.")
+        settings["state"] = ""
+    if selected["institution_type"] and selected["institution_type"] not in institution_types:
+        messages.append("The selected institution type is unavailable in this dataset. This filter was ignored.")
+        settings["institution_type"] = ""
+    limit = selected["limit"]
+    if limit not in SIMULATOR_LIMITS:
+        messages.append(f"Unknown results limit. Showing at most {DEFAULT_LIMIT} results.")
+        limit = DEFAULT_LIMIT
+    if limit != "all":
+        settings["limit"] = int(limit)
+    return selected, settings, messages
 
 
 def simulate_rankings(college_records, weights, state="", institution_type="", limit=None):
