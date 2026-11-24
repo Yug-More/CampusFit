@@ -12,6 +12,7 @@ from college_filters import (
     RESULT_LIMITS, SORT_OPTIONS, filter_colleges, get_filter_options,
     limit_colleges, sort_colleges, validate_filters,
 )
+from college_visualization import CHART_COUNT, create_score_chart
 
 
 app = Flask(__name__)
@@ -93,11 +94,15 @@ def simulator():
             )
         except ValueError as error:
             validation_messages.append(str(error))
+    chart = None
+    if result and result["colleges"]:
+        chart = create_score_chart(result["colleges"])
     return render_template(
-        "simulator.html", result=result, selected=selected, states=states,
-        institution_types=institution_types, weight_labels=WEIGHT_LABELS,
-        maximum_weight=MAXIMUM_WEIGHT, result_limits=SIMULATOR_LIMITS,
-        validation_messages=validation_messages, record_count=len(records), source=source,
+        "simulator.html", result=result, chart=chart, chart_count=CHART_COUNT,
+        selected=selected, states=states, institution_types=institution_types,
+        weight_labels=WEIGHT_LABELS, maximum_weight=MAXIMUM_WEIGHT,
+        result_limits=SIMULATOR_LIMITS, validation_messages=validation_messages,
+        record_count=len(records), source=source,
     )
 
 

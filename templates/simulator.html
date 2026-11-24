@@ -61,6 +61,13 @@
     <p>Colleges considered: {{ result.considered_count }}. Excluded for missing data: {{ result.excluded_count }}. Ranked: {{ result.ranked_count }}. Displayed: {{ result.colleges|length }}.</p>
     <p>Each score runs from 0 to 100 and only compares the colleges in this list. A college is left out when it is missing tuition, graduation, or earnings data for a factor with a weight above 0. The score reflects your priorities, not an official measure of college quality.</p>
     {% if result.colleges %}
+    {% if chart %}
+    {% set charted = result.colleges[:chart_count] %}
+    <figure class="score-chart">
+        <img src="data:image/png;base64,{{ chart }}" alt="Bar chart of weighted scores for the top {{ charted|length }} college{{ 's' if charted|length != 1 }}: {% for college in charted %}{{ college.name }} {{ '{:.1f}'.format(college.score) }}{% if not loop.last %}; {% endif %}{% endfor %}.">
+        <figcaption>The bars show the top {{ charted|length }} weighted score{{ 's' if charted|length != 1 }} from the table below.</figcaption>
+    </figure>
+    {% endif %}
     <div class="results-table" role="region" aria-label="Ranked colleges table; scroll horizontally on narrow screens" tabindex="0">
     <table>
         <caption>Colleges ranked by your weighted score</caption>
