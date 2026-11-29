@@ -6,7 +6,7 @@ import pandas as pd
 from college_analysis import (
     affordability_scores, build_college_table, earnings_scores, filter_by_institution_type,
     filter_by_state, graduation_scores, limit_results, normalize_weights, rank_colleges,
-    simulate_rankings, to_number,
+    simulate_rankings, to_number, validate_simulator_settings,
 )
 
 
@@ -204,6 +204,49 @@ class SimulationTests(unittest.TestCase):
         self.assertIs(type(alpha["tuition_in_state"]), int)
         self.assertEqual(alpha["tuition_in_state"], 10000)
         self.assertEqual(alpha["city"], "Test City")
+
+
+class SimulatorSettingsTests(unittest.TestCase):
+    def validate(self, query):
+        states = ["CA", "NY", "TX"]
+        types = ["Private for-profit", "Private nonprofit", "Public"]
+        return validate_simulator_settings(query, states, types)
+
+    def test_defaults_use_equal_weights_and_ten_results(self):
+        selected, settings, messages = self.validate({})
+        self.assertEqual(settings["weights"], {"affordability": 5.0, "graduation": 5.0, "earnings": 5.0})
+        self.assertEqual(settings["limit"], 10)
+        self.assertEqual(settings["state"], "")
+        self.assertEqual(selected["affordability"], "5")
+        self.assertEqual(messages, [])
+
+    def test_valid_query_is_trimmed_and_kept(self):
+        query = {"affordability": " 7 ", "graduation": "0", "earnings": "10",
+                 "state": "CA", "institution_type": "Public", "limit": "all"}
+        selected, settings, messages = self.validate(query)
+        self.assertEqual(selected["affordability"], "7")
+        self.assertEqual(settings["weights"], {"affordability": 7.0, "graduation": 0.0, "earnings": 10.0})
+        self.assertEqual(settings["state"], "CA")
+        self.assertEqual(settings["institution_type"], "Public")
+        self.assertIsNone(settings["limit"])
+        self.assertEqual(messages, [])
+
+    def test_blank_or_out_of_range_weights_block_ranking(self):
+        for bad_value in ("-1", "11", "abc", ""):
+            selected, settings, messages = self.validate({"graduation": bad_value})
+            self.assertIsNone(settings["weights"])
+            self.assertIn("Graduation rate weight must be a number from 0 to 10.", messages)
+            self.assertEqual(selected["graduation"], bad_value)
+
+    def test_unknown_selections_are_ignored_with_messages(self):
+        query = {"state": "ZZ", "institution_type": "Unknown", "limit": "999"}
+        selected, settings, messages = self.validate(query)
+        self.assertEqual(settings["state"], "")
+        self.assertEqual(settings["institution_type"], "")
+        self.assertEqual(settings["limit"], 10)
+        self.assertIsNotNone(settings["weights"])
+        self.assertEqual(selected["state"], "ZZ")
+        self.assertEqual(len(messages), 3)
 
 
 if __name__ == "__main__":
