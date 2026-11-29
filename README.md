@@ -15,11 +15,10 @@ interface. The College Explorer lets students search institutions, combine filte
 and examine available costs and outcomes. Individual college profiles and CSV
 downloads use the same normalized local records.
 
-The planned Decision Simulator will let students adjust personal priorities and
-compare colleges through weighted rankings and charts. This CS 122 final project
-connects Python web-data access, local data organization, a Flask interface, and
-planned analysis and visualization. The Explorer and data workflow are complete;
-the simulator and analysis remain under development.
+The Decision Simulator lets students set how much affordability, graduation rate,
+and earnings matter to them, then ranks colleges with a weighted score and a
+Matplotlib chart. This CS 122 final project connects Python web-data access, local
+data organization, a Flask interface, and pandas-based analysis and visualization.
 
 ## Current project status
 
@@ -31,13 +30,16 @@ the simulator and analysis remain under development.
 | Filtering and sorting | Complete | Yug Amol More |
 | College profiles and matching CSV export | Complete | Yug Amol More |
 | Partner data contract | Complete | Yug Amol More |
-| Decision Simulator | In development; placeholder only | Sean Aminov |
-| Weighted college analysis | In development | Sean Aminov |
-| Data visualization | In development | Sean Aminov |
+| Decision Simulator | Complete | Sean Aminov |
+| Weighted college analysis | Complete | Sean Aminov |
+| Preference-based rankings | Complete | Sean Aminov |
+| Matplotlib visualization | Complete | Sean Aminov |
+| Simulator tests | Complete | Sean Aminov |
+| Partner integration | Complete | Yug Amol More and Sean Aminov |
 
 ## Features
 
-### Completed
+### College Explorer and data workflow
 
 - Official College Scorecard API retrieval, bounded to a nationally distributed
   selection of up to 300 large operating institutions.
@@ -53,18 +55,26 @@ the simulator and analysis remain under development.
 - Shared Flask/Jinja pages with responsive controls, a horizontally scrollable
   results table, labeled inputs, and visible keyboard focus.
 
-### In development
+### Decision Simulator
 
-Sean's assigned work includes preference-based weighted ranking, the What-If
-Decision Simulator, and college comparison charts. On `main` and this Explorer
-branch, the simulator route currently shows a temporary placeholder. Sean's separate `feature/decision-simulator-analysis` branch contains
-ranking-analysis work; it has not been merged or integrated here.
+- Adjustable affordability, graduation-rate, and median-earnings weights from 0 to 10,
+  turned into percentages that add up to 100%.
+- State and institution-type filters that match the College Explorer.
+- Configurable result limits of 5, 10 (default), 20, or all ranked colleges.
+- Missing-data reporting with considered, excluded, ranked, and displayed counts.
+- Ranked comparison results with location, type, tuition, graduation rate, median
+  earnings, and the weighted score.
+- A top-five Matplotlib bar chart of weighted scores that matches the ranked table.
 
 ## Screenshots
 
 ![College Explorer with filters](docs/images/college-explorer.png)
 
 *College Explorer with city and enrollment filters, data-source status, and the official sample.*
+
+![Decision Simulator with equal weights and the top-five chart](docs/images/decision-simulator.png)
+
+*Decision Simulator with equal weights on the committed official sample, showing the counts and top-five chart.*
 
 ## Technology stack
 
@@ -73,22 +83,26 @@ ranking-analysis work; it has not been merged or integrated here.
 | Python 3.10+ | Data workflow, validation, filtering, and application logic |
 | Flask and Jinja | Routes, shared templates, and server-rendered pages |
 | Requests | HTTP retrieval from the official API |
+| pandas | Filtering, min-max scaling, weighted scores, and ranking for the Decision Simulator |
+| Matplotlib | Top-five weighted-score bar chart, drawn in memory |
 | HTML and CSS | Forms, results, navigation, and responsive layout |
 | CSV and JSON | Local college records, metadata, and test fixtures |
 | College Scorecard API | Official institution data |
 | `unittest` and `unittest.mock` | Automated tests without live API calls |
 
-Pandas and NumPy are planned for Sean's analysis, and Matplotlib for his charts.
-They are not current application dependencies. The only direct packages in
-`requirements.txt` are Flask and requests.
+The direct packages in `requirements.txt` are Flask, requests, pandas, and
+Matplotlib. NumPy is installed with pandas and Matplotlib and does the math
+underneath them; CampusFit does not import it directly.
 
 ## Project structure
 
 ```text
 CampusFit/
 ├── app.py
+├── college_analysis.py
 ├── college_data.py
 ├── college_filters.py
+├── college_visualization.py
 ├── requirements.txt
 ├── README.md
 ├── LICENSE
@@ -97,22 +111,26 @@ CampusFit/
 │   ├── sample_colleges.csv
 │   └── sample_metadata.json
 ├── docs/
+│   ├── analysis_method.md
 │   ├── data_contract.md
 │   └── images/
-│       └── college-explorer.png
+│       ├── college-explorer.png
+│       └── decision-simulator.png
 ├── templates/
 │   ├── base.html
 │   ├── explorer.html
 │   ├── college_detail.html
-│   └── simulator_placeholder.html
+│   └── simulator.html
 ├── static/
 │   └── css/
 │       └── style.css
 └── tests/
     ├── fixtures/
     │   └── scorecard_sample.json
+    ├── test_college_analysis.py
     ├── test_college_data.py
     ├── test_college_filters.py
+    ├── test_college_visualization.py
     ├── test_explorer_tools.py
     └── test_routes.py
 ```
@@ -120,25 +138,30 @@ CampusFit/
 - `app.py` handles Flask requests and passes data to templates.
 - `college_data.py` retrieves, normalizes, validates, stores, and loads records.
 - `college_filters.py` validates query values, filters, sorts, and limits results.
+- `college_analysis.py` validates simulator settings, then filters, scores, and ranks
+  colleges with pandas.
+- `college_visualization.py` draws the top-five weighted-score chart with Matplotlib.
 - `data/` contains the committed official sample; generated runtime files stay local.
-- `docs/data_contract.md` defines Sean's supported integration interface.
+- `docs/data_contract.md` defines the supported integration interface.
+- `docs/analysis_method.md` explains the simulator's scoring method with a worked example.
 - `templates/` and `static/` provide shared page structure and styling.
 - `tests/` contains deterministic tests and an explicitly synthetic API fixture.
 
 ## Setup and installation
 
-Use **Python 3.10 or newer**; verification used Python 3.13.2. The commands below
-use `python`; use your system's `python3` command if needed.
+Use **Python 3.10 or newer**; the complete application was verified with Python
+3.13.1. The commands below use `python`; use your system's `python3` command if needed.
 
-### 1. Clone the implementation branch
-
-To try the Explorer tools before they are merged, clone this feature branch explicitly:
+### 1. Clone the repository
 
 ```bash
-git clone --branch feature/explorer-tools https://github.com/Yug-More/CampusFit.git
+git clone https://github.com/Yug-More/CampusFit.git
 cd CampusFit
 python -m venv .venv
 ```
+
+Until the Decision Simulator pull request is merged into `main`, add
+`--branch feature/decision-simulator-analysis` to the clone command.
 
 ### 2. Activate the virtual environment
 
@@ -200,8 +223,9 @@ key in the `X-Api-Key` header, and local data files never contain it.
 python app.py
 ```
 
-Open [College Explorer](http://127.0.0.1:5000/explorer). The home route redirects
-there; `/simulator` displays Sean's placeholder. Debug mode is disabled.
+Open [College Explorer](http://127.0.0.1:5000/explorer) or the
+[Decision Simulator](http://127.0.0.1:5000/simulator). The home route redirects to
+the Explorer. Debug mode is disabled.
 
 ## Using CampusFit
 
@@ -284,6 +308,56 @@ Example reproducible URL:
 7. Use Reset Filters to restore the default view.
 8. Explain the sample fallback and use Refresh Data: without a key it shows setup
    guidance; with a key it requests the bounded official subset.
+
+## Using the Decision Simulator
+
+Open the [Decision Simulator](http://127.0.0.1:5000/simulator) from the navigation bar.
+
+1. Set the affordability, graduation-rate, and median-earnings weights from 0 to 10.
+   A higher number means that factor matters more, and 0 ignores it.
+2. Optionally choose a state, an institution type, and the number of results.
+3. Select **Calculate Rankings**. The settings stay in the URL and the form.
+4. Read the weight percentages and the considered, excluded, ranked, and displayed counts.
+5. Compare the top-five chart with the ranked table, then change the weights to try
+   a different what-if choice.
+6. Select **Reset** to return to equal weights of 5 and 10 results.
+
+| Control | Behavior |
+|---|---|
+| Affordability weight | 0–10; lower in-state tuition scores higher |
+| Graduation rate weight | 0–10; higher graduation rate scores higher |
+| Median earnings weight | 0–10; higher median earnings score higher |
+| State | All states or a state present in the loaded data |
+| Institution type | All types or one ownership type present in the loaded data |
+| Number of results | 5, 10 (default), 20, or All ranked colleges |
+| Calculate Rankings | Submits a GET form and keeps the selections in the URL and form |
+| Reset | Submits an empty GET form to `/simulator`; restores equal weights and 10 results |
+
+Each factor is scaled from 0 to 100 within the current list, then combined using the
+weight percentages. Colleges missing a value for a factor with a weight above 0 are
+left out and counted; missing values in unweighted factors show as **Not available**.
+All-zero weights, negative weights, weights above 10, and non-numbers show a message
+instead of rankings. The [analysis method](docs/analysis_method.md) explains every
+formula with a worked example. Scores reflect the selected priorities; they are not
+an official measure of college quality.
+
+Example reproducible URL:
+
+[Affordability-focused ranking of Texas public institutions](http://127.0.0.1:5000/simulator?affordability=8&graduation=3&earnings=2&state=TX&institution_type=Public&limit=5)
+
+### Presentation demonstration
+
+1. Run the College Explorer short demonstration above.
+2. Open the Decision Simulator with the default equal weights. Point out the weight
+   percentages, the considered and excluded counts, the chart, and the ranked table.
+3. Set affordability to 10 and the other weights to 0. Lower-cost colleges such as
+   Tarrant County College District move to the top.
+4. Set median earnings to 10 and the other weights to 0. Universities with higher
+   earnings, such as The University of Texas at Austin, move to the top.
+5. Choose State `TX` and Institution type `Public` to compare a smaller group.
+6. Set all three weights to 0 to show the validation message, then use Reset.
+7. Explain one score with the worked example in the
+   [analysis method](docs/analysis_method.md).
 
 <a id="official-source-and-verified-fields"></a>
 
@@ -375,18 +449,21 @@ From the repository root with dependencies installed:
 python -m unittest discover -s tests -v
 ```
 
-**108 tests pass.** Tests use small synthetic fixtures and mocked requests; they do
+**159 tests pass.** Tests use small synthetic fixtures and mocked requests; they do
 not make live API calls. Coverage includes normalization, ownership codes, API
 responses and failures, pagination limits, CSV/metadata storage, cache preservation,
 sample fallback, portable paths, filters, sorting, limits, validation, Flask routes,
 HTML escaping, missing-value/metadata display, college profiles, city/enrollment
-filters, and in-memory matching CSV exports.
+filters, in-memory matching CSV exports, weighted scoring, missing-data exclusions,
+simulator settings and pages, and the score chart.
 
-A separate clean local clone and isolated virtual environment were verified with
-Python 3.13.2: dependency installation, all tests, imports, and no-key Explorer,
-simulator, and CSS responses passed. Desktop and 390-pixel layouts, keyboard focus,
-labels, table headings, and control behavior were checked manually in a browser;
-these are separate from the unit tests.
+Yug verified the Explorer in a clean clone with Python 3.13.2. The complete
+application was then verified in a fresh clone of `feature/decision-simulator-analysis`
+with a new Python 3.13.1 virtual environment: `requirements.txt` installed, all 159
+tests passed, and without an API key the committed sample loaded and the Explorer,
+profiles, CSV export, simulator rankings, chart, and validation messages worked.
+Desktop and 390-pixel layouts, keyboard focus, labels, table headings, and control
+behavior were checked manually in a browser; these are separate from the unit tests.
 
 ### Yug's responsibility checklist
 
@@ -400,10 +477,19 @@ these are separate from the unit tests.
 This checks Yug's supplied responsibilities, not a final course grade or completion
 of Sean's portion.
 
+### Sean's responsibility checklist
+
+- [x] Weighted college analysis with pandas, using the shared loader without changing records.
+- [x] Decision Simulator with adjustable weights, filters, result limits, and validation.
+- [x] Ranked results with considered, excluded, ranked, and displayed counts.
+- [x] Top-five Matplotlib chart that matches the ranked table.
+- [x] Analysis, simulator, and chart tests.
+- [x] Analysis method documentation and README updates.
+
 ## Partner integration
 
-Sean should consume normalized records through the existing loader rather than
-repeat API retrieval or CSV parsing:
+The Decision Simulator reads normalized records through Yug's existing loader instead
+of repeating API retrieval or CSV parsing:
 
 ```python
 from college_data import get_available_college_data
@@ -414,8 +500,11 @@ records, metadata, source, message = get_available_college_data()
 The loader performs local reads only and returns all records before Explorer
 filters. The [data contract](docs/data_contract.md) defines its optional directory
 parameter, exact return values, missing-data policy, types, paths, and an example.
-Sean's analysis should handle an empty list and document its own missing-data
-policy without changing the source records.
+The simulator also reuses `get_filter_options` for its state and institution-type
+choices. The analysis copies records into a pandas table, keeps missing values
+missing, and builds result rows from copies, so the loader's records never change.
+An empty dataset shows a message, and the simulator's missing-data policy is
+documented in the [analysis method](docs/analysis_method.md).
 
 ## Limitations
 
@@ -428,7 +517,10 @@ policy without changing the source records.
   local application process.
 - College comparisons support personal decisions; they do not objectively establish
   one institution as the best for every student.
-- The Decision Simulator, weighted analysis, and comparison charts remain unfinished.
+- Decision Simulator rankings depend on the chosen weights and filters, score only
+  tuition, graduation rate, and earnings, and are relative to the current list.
+- Colleges missing a weighted measure are excluded from simulator rankings, so some
+  institutions may not appear.
 
 ## Roadmap
 
@@ -438,24 +530,22 @@ policy without changing the source records.
 - [x] College Explorer filters and sorting
 - [x] College profiles, city/enrollment filters, and matching CSV export
 - [x] Partner data contract
-- [ ] Weighted scoring model
-- [ ] Decision Simulator
-- [ ] Matplotlib comparisons
-- [ ] Final integration and presentation review
+- [x] Weighted scoring model
+- [x] Decision Simulator
+- [x] Matplotlib comparisons
+- [x] Partner integration
+- [ ] Final review of the Decision Simulator pull request and presentation
 
 Later improvements could include a separately approved broader selection strategy,
-per-metric reporting-year information, and an explicit missing-data policy for
-analysis. Partner review should confirm the data contract and course rubric before
-final integration.
+per-metric reporting-year information, and net price or financial aid as additional
+simulator factors.
 
 ## Contributors
 
-- [Yug Amol More](https://github.com/Yug-More) — College Explorer, API retrieval,
-  field selection, data cleaning/validation, local CSV/JSON workflow, filtering,
-  testing, and the handoff contract.
-- [Sean Aminov](https://github.com/SeanAminov) — Decision Simulator, Pandas/NumPy
-  analysis, weighted ranking and priority changes, and Matplotlib comparison
-  visualizations planned for display through Flask.
+- [Yug Amol More](https://github.com/Yug-More) — College Explorer, College Scorecard
+  retrieval, local data workflow, filtering, testing, and integration contract.
+- [Sean Aminov](https://github.com/SeanAminov) — Decision Simulator, data analysis,
+  weighted scoring, visualization, testing, and simulator documentation.
 
 ## License
 
