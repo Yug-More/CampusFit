@@ -3,11 +3,16 @@ import io
 
 from flask import Flask, Response, redirect, render_template, request, url_for
 
+from college_analysis import (
+    MAXIMUM_WEIGHT, SIMULATOR_LIMITS, WEIGHT_LABELS, simulate_rankings,
+    validate_simulator_settings,
+)
 from college_data import COLUMNS, get_available_college_data, refresh_college_data
 from college_filters import (
     RESULT_LIMITS, SORT_OPTIONS, filter_colleges, get_filter_options,
     limit_colleges, sort_colleges, validate_filters,
 )
+from college_visualization import CHART_COUNT, create_score_chart
 
 
 app = Flask(__name__)
@@ -75,7 +80,30 @@ def college_detail(school_id):
 
 @app.route("/simulator")
 def simulator():
-    return render_template("simulator_placeholder.html")
+    records, _, source, _ = get_available_college_data()
+    states, institution_types = get_filter_options(records)
+    selected, settings, validation_messages = validate_simulator_settings(
+        request.args, states, institution_types,
+    )
+    result = None
+    if settings["weights"] is not None:
+        try:
+            result = simulate_rankings(
+                records, settings["weights"], settings["state"],
+                settings["institution_type"], settings["limit"],
+            )
+        except ValueError as error:
+            validation_messages.append(str(error))
+    chart = None
+    if result and result["colleges"]:
+        chart = create_score_chart(result["colleges"])
+    return render_template(
+        "simulator.html", result=result, chart=chart, chart_count=CHART_COUNT,
+        selected=selected, states=states, institution_types=institution_types,
+        weight_labels=WEIGHT_LABELS, maximum_weight=MAXIMUM_WEIGHT,
+        result_limits=SIMULATOR_LIMITS, validation_messages=validation_messages,
+        record_count=len(records), source=source,
+    )
 
 
 if __name__ == "__main__":
