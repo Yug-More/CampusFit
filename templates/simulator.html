@@ -44,6 +44,10 @@
                     {% for value, label in result_limits.items() %}<option value="{{ value }}"{% if selected.limit == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
                 </select>
             </div>
+            <div class="form-field checkbox-field">
+                <input id="complete-only" name="complete_only" type="checkbox" value="1"{% if selected.complete_only %} checked{% endif %}>
+                <label for="complete-only">Hide colleges with missing data</label>
+            </div>
         </div>
         <p id="weight-help"><small>Weights go from 0 (ignore this factor) to {{ maximum_weight }} (matters most). CampusFit turns them into percentages that add up to 100%.</small></p>
     </form>
@@ -58,7 +62,7 @@
     <h2 id="results-heading">Ranked colleges</h2>
     {% if result %}
     <p>Weights used: affordability {{ '{:.1%}'.format(result.weights.affordability) }}, graduation rate {{ '{:.1%}'.format(result.weights.graduation) }}, median earnings {{ '{:.1%}'.format(result.weights.earnings) }}.</p>
-    <p>Colleges considered: {{ result.considered_count }}. Excluded for missing data: {{ result.excluded_count }}. Ranked: {{ result.ranked_count }}. Displayed: {{ result.colleges|length }}.</p>
+    <p>Colleges considered: {{ result.considered_count }}. Excluded for missing data: {{ result.excluded_count }}. Ranked: {{ result.ranked_count }}. Displayed: {{ result.colleges|length }}.{% if selected.complete_only %} Colleges with any missing data are hidden.{% endif %}</p>
     <p>Each score runs from 0 to 100 and only compares the colleges in this list. A college is left out when it is missing tuition, graduation, or earnings data for a factor with a weight above 0. The score reflects your priorities, not an official measure of college quality.</p>
     {% if result.colleges %}
     {% if chart %}
