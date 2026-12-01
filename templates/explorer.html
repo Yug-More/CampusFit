@@ -95,7 +95,7 @@
 <section aria-labelledby="results-heading">
     <h2 id="results-heading">College results</h2>
     <p>Loaded records: {{ record_count }}. Matching records: {{ matching_count }}. Displayed results: {{ colleges|length }}.</p>
-    <p>Runtime refresh selects up to 300 large operating institutions from across the country. The committed sample adds a small private-institution supplement. Neither dataset includes every U.S. institution.</p>
+    <p>Runtime refresh downloads every operating institution in the College Scorecard, which covers schools in federal student aid programs. The committed sample has 40 institutions for use without a refresh.</p>
     <p>Graduation rates describe first-time, full-time students completing within 150% of normal time. Earnings describe working, non-enrolled federal-aid recipients ten years after entry. The latest measures may come from different years.</p>
     {% if colleges %}
     <div class="results-table" role="region" aria-label="College results table; scroll horizontally on narrow screens" tabindex="0">

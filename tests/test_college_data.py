@@ -57,8 +57,8 @@ class RetrievalTests(unittest.TestCase):
     @patch("college_data.requests.get")
     def test_pagination_has_maximum(self, get):
         get.return_value = api_response({"results": [{}] * 100})
-        self.assertEqual(len(data.fetch_college_records()), 300)
-        self.assertEqual(get.call_count, 3)
+        self.assertEqual(len(data.fetch_college_records()), data.MAX_PAGES * data.PAGE_SIZE)
+        self.assertEqual(get.call_count, data.MAX_PAGES)
 
     @patch("college_data.requests.get")
     def test_network_failures_do_not_expose_exception_details(self, get):

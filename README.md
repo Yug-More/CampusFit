@@ -41,8 +41,8 @@ data organization, a Flask interface, and pandas-based analysis and visualizatio
 
 ### College Explorer and data workflow
 
-- Official College Scorecard API retrieval, bounded to a nationally distributed
-  selection of up to 300 large operating institutions.
+- Official College Scorecard API retrieval of every operating institution in the
+  Scorecard (6,196 at the December 1, 2026 refresh).
 - Validated local CSV records, separate JSON metadata, and preservation of the
   last usable cache when refresh fails.
 - A genuine committed sample for demonstrations without an API key or live access.
@@ -307,7 +307,8 @@ Example reproducible URL:
    Explain that the CSV includes every matching record, not only displayed rows.
 7. Use Reset Filters to restore the default view.
 8. Explain the sample fallback and use Refresh Data: without a key it shows setup
-   guidance; with a key it requests the bounded official subset.
+   guidance; with a key it downloads every operating institution in the College
+   Scorecard, which takes about a minute.
 
 ## Using the Decision Simulator
 
@@ -413,9 +414,12 @@ for exact API mappings, Python types, and validation rules.
 
 Live retrieval uses `school.operating=1` and the documented
 `sort=latest.student.size:desc`. It starts at page 0, requests 100 records per page,
-and stops at three pages (**at most 300 institutions**), a short/empty page, or the
-reported total. Each request has a 20-second timeout. This selects large operating
-institutions across the country, including online institutions; it is not a census.
+and continues until a short or empty page or the reported total, with a safety limit
+of 100 pages (10,000 institutions). Each request has a 20-second timeout. This
+downloads **every operating institution in the College Scorecard**, including online
+and small specialty institutions. The December 1, 2026 refresh saved 6,196 institutions
+in 62 requests and took about a minute. The College Scorecard covers institutions in
+federal student aid programs, so it is not a list of every U.S. school.
 
 Runtime files are `data/colleges.csv` and `data/metadata.json`, both ignored by Git.
 Fallback files are [sample_colleges.csv](data/sample_colleges.csv) and
@@ -508,8 +512,11 @@ documented in the [analysis method](docs/analysis_method.md).
 
 ## Limitations
 
-- The live selection is capped at 300 institutions and favors large undergraduate
-  enrollments; filters search only the loaded subset.
+- A full refresh makes about 62 API requests and takes about a minute. Without a
+  refresh, the app uses the 40-institution sample.
+- The full dataset includes many small and specialty institutions. Many are missing
+  tuition, graduation, or earnings data, and small schools can report extreme values,
+  such as $0 tuition or a 100% graduation rate from a small group of students.
 - Official records can have missing or suppressed measures, and different measures
   may describe different populations and reporting years.
 - The local CSV workflow does not coordinate simultaneous refreshes or provide a
@@ -534,11 +541,12 @@ documented in the [analysis method](docs/analysis_method.md).
 - [x] Decision Simulator
 - [x] Matplotlib comparisons
 - [x] Partner integration
-- [ ] Final review of the Decision Simulator pull request and presentation
+- [x] Full College Scorecard refresh of every operating institution
+- [ ] Final presentation
 
-Later improvements could include a separately approved broader selection strategy,
-per-metric reporting-year information, and net price or financial aid as additional
-simulator factors.
+Later improvements could include per-metric reporting-year information, net price or
+financial aid as additional simulator factors, and a minimum-enrollment option for
+the simulator.
 
 ## Contributors
 

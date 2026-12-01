@@ -115,9 +115,11 @@ No API key or credential-bearing request URL is stored in these files.
 
 ## Dataset limitations
 
-Refresh uses `school.operating=1` and `sort=latest.student.size:desc`, at most three
-pages of 100 records. It favors large undergraduate institutions, including online
-institutions, and is neither every U.S. institution nor a representative sample.
+Refresh uses `school.operating=1` and `sort=latest.student.size:desc`, requesting pages
+of 100 records until the reported total, with a safety limit of 100 pages. It downloads
+every operating institution in the College Scorecard, including online and small
+specialty institutions. The Scorecard covers institutions in federal student aid
+programs, so it is not a list of every U.S. school.
 The committed sample contains 40 official records across 16 states, including a
 small private-institution supplement. See sample metadata for its retrieval time
 and selection method. Missing outcomes, different cohorts, and mixed reporting
