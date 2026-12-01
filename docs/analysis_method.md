@@ -137,5 +137,7 @@ score. No chart appears when the settings are invalid or no college can be ranke
   [README](../README.md#official-source-and-verified-fields)).
 - Min-max scores are relative to the current list, so a score of 100 means the best
   value in this list, not the best overall.
-- The loaded dataset is limited (the committed sample has 40 institutions), so it is
-  not a complete list of U.S. colleges.
+- Without a refresh, the app uses the committed 40-institution sample. A refresh loads
+  every operating institution in the College Scorecard, including small specialty
+  schools. Their extreme values, such as $0 tuition or a 100% graduation rate from a
+  small group of students, can stretch the 0 to 100 scale and rise to the top.
