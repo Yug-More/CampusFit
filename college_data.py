@@ -12,7 +12,7 @@ import requests
 
 ENDPOINT = "https://api.data.gov/ed/collegescorecard/v1/schools"
 PAGE_SIZE = 100
-MAX_PAGES = 3
+MAX_PAGES = 100
 TIMEOUT_SECONDS = 20
 FIELD_MAP = {
     "school_id": "id",
@@ -39,7 +39,7 @@ DATA_DIRECTORY = Path(__file__).resolve().parent / "data"
 
 
 def fetch_college_records():
-    """Fetch at most three pages; never include credentials in error messages."""
+    """Fetch pages until the reported total (at most MAX_PAGES); never expose credentials."""
     api_key = os.environ.get("COLLEGE_SCORECARD_API_KEY")
     if not api_key or not api_key.strip():
         raise ValueError("Set COLLEGE_SCORECARD_API_KEY to refresh data. Local data is still available.")
@@ -205,7 +205,7 @@ def create_metadata(record_count):
         "retrieved_at": datetime.now(timezone.utc).isoformat(),
         "record_count": record_count,
         "requested_fields": REQUESTED_FIELDS,
-        "scope_or_limit": f"Operating institutions; student size descending; at most {MAX_PAGES} pages of {PAGE_SIZE} records. Limited to large institutions, not a complete national dataset.",
+        "scope_or_limit": f"All operating institutions in the College Scorecard; student size descending; pages of {PAGE_SIZE} records until the reported total, with a safety limit of {MAX_PAGES} pages.",
     }
 
 
