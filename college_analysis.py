@@ -3,6 +3,7 @@ import math
 import pandas as pd
 
 from college_data import COLUMNS
+from college_filters import has_complete_data
 
 
 WEIGHT_LABELS = {
@@ -153,6 +154,7 @@ def validate_simulator_settings(query, states, institution_types):
     selected["state"] = query.get("state", "").strip()
     selected["institution_type"] = query.get("institution_type", "").strip()
     selected["limit"] = query.get("limit", DEFAULT_LIMIT).strip()
+    selected["complete_only"] = "1" if query.get("complete_only", "").strip() == "1" else ""
 
     messages = []
     weights = {}
@@ -169,6 +171,7 @@ def validate_simulator_settings(query, states, institution_types):
         "state": selected["state"],
         "institution_type": selected["institution_type"],
         "limit": None,
+        "complete_only": selected["complete_only"] == "1",
     }
     if selected["state"] and selected["state"] not in states:
         messages.append("The selected state is unavailable in this dataset. This filter was ignored.")
@@ -185,9 +188,12 @@ def validate_simulator_settings(query, states, institution_types):
     return selected, settings, messages
 
 
-def simulate_rankings(college_records, weights, state="", institution_type="", limit=None):
+def simulate_rankings(college_records, weights, state="", institution_type="", limit=None,
+                      complete_only=False):
     """Filter, score, and rank colleges by the user's weights without changing the records."""
     weight_shares = normalize_weights(weights)
+    if complete_only:
+        college_records = [college for college in college_records if has_complete_data(college)]
     table = build_college_table(college_records)
     table = filter_by_state(table, state)
     table = filter_by_institution_type(table, institution_type)

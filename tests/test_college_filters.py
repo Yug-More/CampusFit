@@ -2,7 +2,7 @@ import copy
 import unittest
 
 from college_filters import (
-    SORT_OPTIONS, filter_colleges, get_filter_options, limit_colleges,
+    SORT_OPTIONS, filter_colleges, get_filter_options, has_complete_data, limit_colleges,
     sort_colleges, validate_filters,
 )
 
@@ -149,6 +149,25 @@ class CollegeFilterTests(unittest.TestCase):
         matches = self.apply_filters({"state": "CA"})
         limit_colleges(sort_colleges(matches, "tuition_asc"), "10")
         self.assertEqual(self.records, original)
+
+
+class CompleteDataFilterTests(unittest.TestCase):
+    def setUp(self):
+        self.records = test_colleges()
+        self.states, self.types = get_filter_options(self.records)
+
+    def test_complete_data_check_treats_zero_as_real_data(self):
+        self.assertEqual([has_complete_data(record) for record in self.records], [True, True, False, True])
+
+    def test_hide_missing_data_filter(self):
+        selected, filters, messages = validate_filters({"complete_only": "1"}, self.states, self.types)
+        self.assertEqual(selected["complete_only"], "1")
+        self.assertEqual([record["school_id"] for record in filter_colleges(self.records, filters)], [1, 2, 4])
+
+    def test_filter_is_off_by_default(self):
+        selected, filters, messages = validate_filters({}, self.states, self.types)
+        self.assertEqual(selected["complete_only"], "")
+        self.assertEqual(len(filter_colleges(self.records, filters)), 4)
 
 
 if __name__ == "__main__":

@@ -91,6 +91,7 @@ def simulator():
             result = simulate_rankings(
                 records, settings["weights"], settings["state"],
                 settings["institution_type"], settings["limit"],
+                complete_only=settings["complete_only"],
             )
         except ValueError as error:
             validation_messages.append(str(error))

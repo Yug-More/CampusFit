@@ -186,6 +186,14 @@ class SimulationTests(unittest.TestCase):
         self.assertEqual(result["considered_count"], 0)
         self.assertEqual(result["colleges"], [])
 
+    def test_hide_missing_data_option(self):
+        weights = {"affordability": 1, "graduation": 0, "earnings": 1}
+        everyone = simulate_rankings(self.records, weights)
+        complete = simulate_rankings(self.records, weights, complete_only=True)
+        self.assertIn(4, ids(everyone["colleges"]))
+        self.assertNotIn(4, ids(complete["colleges"]))
+        self.assertEqual(complete["considered_count"], 3)
+
     def test_invalid_weights_raise_before_ranking(self):
         with self.assertRaises(ValueError):
             simulate_rankings(self.records, {"affordability": 0, "graduation": 0, "earnings": 0})
@@ -237,6 +245,12 @@ class SimulatorSettingsTests(unittest.TestCase):
             self.assertIsNone(settings["weights"])
             self.assertIn("Graduation rate weight must be a number from 0 to 10.", messages)
             self.assertEqual(selected["graduation"], bad_value)
+
+    def test_hide_missing_data_checkbox(self):
+        selected, settings, messages = self.validate({"complete_only": "1"})
+        self.assertTrue(settings["complete_only"])
+        self.assertEqual(selected["complete_only"], "1")
+        self.assertFalse(self.validate({})[1]["complete_only"])
 
     def test_unknown_selections_are_ignored_with_messages(self):
         query = {"state": "ZZ", "institution_type": "Unknown", "limit": "999"}

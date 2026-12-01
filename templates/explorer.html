@@ -81,6 +81,10 @@
                     {% for value, label in result_limits.items() %}<option value="{{ value }}"{% if selected.limit == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
                 </select>
             </div>
+            <div class="form-field checkbox-field">
+                <input id="complete-only" name="complete_only" type="checkbox" value="1"{% if selected.complete_only %} checked{% endif %}>
+                <label for="complete-only">Hide colleges with missing data</label>
+            </div>
         </div>
     </form>
     <div class="form-actions">

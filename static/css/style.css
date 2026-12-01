@@ -110,6 +110,21 @@ select {
     font: inherit;
 }
 
+.checkbox-field {
+    flex-direction: row;
+    align-items: center;
+    align-self: end;
+    gap: 0.5rem;
+    padding-bottom: 0.6rem;
+}
+
+.checkbox-field input {
+    width: 1.2rem;
+    height: 1.2rem;
+    margin: 0;
+    padding: 0;
+}
+
 .form-actions {
     display: flex;
     flex-wrap: wrap;

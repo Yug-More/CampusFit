@@ -17,6 +17,15 @@ SORT_FIELDS = {
     "earnings_desc": "median_earnings",
     "size_desc": "student_size",
 }
+TEXT_FIELDS = ("city", "state", "institution_type")
+NUMBER_FIELDS = ("student_size", "tuition_in_state", "tuition_out_of_state",
+                 "graduation_rate", "median_earnings")
+
+
+def has_complete_data(college):
+    """True when none of the college's details would show as Not available."""
+    return (all(college[field] for field in TEXT_FIELDS)
+            and all(college[field] is not None for field in NUMBER_FIELDS))
 
 
 def get_filter_options(college_records):
@@ -50,6 +59,7 @@ def validate_filters(query, states, institution_types):
         selected[field] = query.get(field, "").strip()
     selected["sort"] = query.get("sort", "name").strip()
     selected["limit"] = query.get("limit", "20").strip()
+    selected["complete_only"] = "1" if query.get("complete_only", "").strip() == "1" else ""
     filters = dict(selected)
     messages = []
     for field, choices, label in (
@@ -93,6 +103,8 @@ def filter_colleges(college_records, filters):
     search_name = filters.get("name", "").strip().casefold()
     search_city = filters.get("city", "").strip().casefold()
     for college in college_records:
+        if filters.get("complete_only") and not has_complete_data(college):
+            continue
         if search_name not in college["name"].casefold():
             continue
         if search_city not in college["city"].casefold():

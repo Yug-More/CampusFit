@@ -214,6 +214,12 @@ class ExplorerFilterRouteTests(unittest.TestCase):
         self.assertIn("Displayed results: 10", page)
         self.assertLess(page.index(">beta University</a>"), page.index(">Alpha College</a>"))
 
+    def test_hide_missing_data_checkbox(self):
+        page = self.client.get("/explorer?complete_only=1").get_data(as_text=True)
+        self.assertIn('name="complete_only" type="checkbox" value="1" checked', page)
+        self.assertIn("Matching records: 3", page)
+        self.assertNotIn("Gamma College", page)
+
 
 class SimulatorRouteTests(unittest.TestCase):
     def setUp(self):
@@ -321,6 +327,13 @@ class SimulatorRouteTests(unittest.TestCase):
         page = self.get_page({"affordability": "2", "graduation": "1", "earnings": "1"})
         self.assertIn('src="data:image/png;base64,', page)
         self.assertIn("Beta University 75.0; Alpha College 50.0; Gamma College 25.0.", page)
+
+    def test_hide_missing_data_checkbox_stays_checked(self):
+        page = self.get_page({"affordability": "1", "graduation": "0", "earnings": "1", "complete_only": "1"})
+        self.assertIn('name="complete_only" type="checkbox" value="1" checked', page)
+        self.assertIn("Colleges considered: 3.", page)
+        self.assertIn("Colleges with any missing data are hidden.", page)
+        self.assertNotIn(">Delta College</th>", page)
 
     def test_both_pages_link_to_each_other(self):
         pages = [self.get_page(), self.client.get("/explorer").get_data(as_text=True)]
