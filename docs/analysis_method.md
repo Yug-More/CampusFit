@@ -19,6 +19,7 @@ The scoring code is in `college_analysis.py`, and the chart code is in
 | State | All states, or a state in the loaded data | All states |
 | Institution type | All types, or a type in the loaded data | All institution types |
 | Number of results | 5, 10, 20, or All | 10 |
+| Hide colleges with missing data | Checked or not | Not checked |
 
 The form uses a GET request, so the chosen values appear in the URL and stay in the
 form after each calculation. A weight of 0 turns that factor off.
@@ -33,8 +34,11 @@ Each factor uses one field from the data contract:
 
 The state and institution type filters keep exact matches, the same way the College
 Explorer does. The dropdown choices come from the loaded data, and an unknown
-selection is ignored with a message. The colleges left after filtering are the
-colleges **considered**.
+selection is ignored with a message. When **Hide colleges with missing data** is
+checked, any college with a missing field (city, state, type, enrollment, either
+tuition amount, graduation rate, or earnings) is removed first, so nothing in the
+results shows Not available. The colleges left after filtering are the colleges
+**considered**.
 
 ## Step 2: Leave out colleges missing weighted data
 

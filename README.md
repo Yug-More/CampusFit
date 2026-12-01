@@ -51,6 +51,8 @@ data organization, a Flask interface, and pandas-based analysis and visualizatio
 - Individual college profile pages using only the fields already in the data contract.
 - CSV export of every matching record in the selected order, regardless of display limit.
 - Six sort options and limits of 10, 20, 50, or all matching local records.
+- A **Hide colleges with missing data** checkbox that shows only colleges with every
+  field available.
 - Honest missing-value display, input validation, result counts, and manual refresh.
 - Shared Flask/Jinja pages with responsive controls, a horizontally scrollable
   results table, labeled inputs, and visible keyboard focus.
@@ -61,6 +63,7 @@ data organization, a Flask interface, and pandas-based analysis and visualizatio
   turned into percentages that add up to 100%.
 - State and institution-type filters that match the College Explorer.
 - Configurable result limits of 5, 10 (default), 20, or all ranked colleges.
+- The same **Hide colleges with missing data** checkbox as the Explorer.
 - Missing-data reporting with considered, excluded, ranked, and displayed counts.
 - Ranked comparison results with location, type, tuition, graduation rate, median
   earnings, and the weighted score.
@@ -229,8 +232,8 @@ the Explorer. Debug mode is disabled.
 
 ## Using CampusFit
 
-The Explorer has **14 functional widgets**: ten input/select controls and the
-Apply Filters, Export Matching Results, Reset Filters, and Refresh Data buttons.
+The Explorer has **15 functional widgets**: eleven input, select, and checkbox controls
+and the Apply Filters, Export Matching Results, Reset Filters, and Refresh Data buttons.
 Navigation links, static text, and result tables are not included in that count.
 
 | Control | Behavior |
@@ -245,6 +248,7 @@ Navigation links, static text, and result tables are not included in that count.
 | Maximum student enrollment | Non-negative upper enrollment bound, inclusive |
 | Sort results | Name A–Z; in-state tuition low–high or high–low; graduation rate, median earnings, or student size high–low |
 | Results limit | 10, 20 (default), 50, or All matching local records |
+| Hide colleges with missing data | Checkbox, off by default; shows only colleges with no Not available fields |
 | Apply Filters | Submits a GET form and preserves selections in the URL and form |
 | Export Matching Results | Downloads all matching records with the current filters and sort order; ignores the display limit |
 | Reset Filters | Submits an empty GET form to `/explorer`; restores name sorting and the 20-result limit |
@@ -316,7 +320,8 @@ Open the [Decision Simulator](http://127.0.0.1:5000/simulator) from the navigati
 
 1. Set the affordability, graduation-rate, and median-earnings weights from 0 to 10.
    A higher number means that factor matters more, and 0 ignores it.
-2. Optionally choose a state, an institution type, and the number of results.
+2. Optionally choose a state, an institution type, the number of results, and whether
+   to hide colleges with missing data.
 3. Select **Calculate Rankings**. The settings stay in the URL and the form.
 4. Read the weight percentages and the considered, excluded, ranked, and displayed counts.
 5. Compare the top-five chart with the ranked table, then change the weights to try
@@ -331,6 +336,7 @@ Open the [Decision Simulator](http://127.0.0.1:5000/simulator) from the navigati
 | State | All states or a state present in the loaded data |
 | Institution type | All types or one ownership type present in the loaded data |
 | Number of results | 5, 10 (default), 20, or All ranked colleges |
+| Hide colleges with missing data | Checkbox, off by default; leaves out colleges with any missing field before ranking |
 | Calculate Rankings | Submits a GET form and keeps the selections in the URL and form |
 | Reset | Submits an empty GET form to `/simulator`; restores equal weights and 10 results |
 
@@ -453,18 +459,18 @@ From the repository root with dependencies installed:
 python -m unittest discover -s tests -v
 ```
 
-**159 tests pass.** Tests use small synthetic fixtures and mocked requests; they do
+**166 tests pass.** Tests use small synthetic fixtures and mocked requests; they do
 not make live API calls. Coverage includes normalization, ownership codes, API
 responses and failures, pagination limits, CSV/metadata storage, cache preservation,
 sample fallback, portable paths, filters, sorting, limits, validation, Flask routes,
 HTML escaping, missing-value/metadata display, college profiles, city/enrollment
 filters, in-memory matching CSV exports, weighted scoring, missing-data exclusions,
-simulator settings and pages, and the score chart.
+simulator settings and pages, the score chart, and the missing-data checkbox.
 
 Yug verified the Explorer in a clean clone with Python 3.13.2. The complete
 application was then verified in a fresh clone of `feature/decision-simulator-analysis`
-with a new Python 3.13.1 virtual environment: `requirements.txt` installed, all 159
-tests passed, and without an API key the committed sample loaded and the Explorer,
+with a new Python 3.13.1 virtual environment: `requirements.txt` installed, all tests
+passed, and without an API key the committed sample loaded and the Explorer,
 profiles, CSV export, simulator rankings, chart, and validation messages worked.
 Desktop and 390-pixel layouts, keyboard focus, labels, table headings, and control
 behavior were checked manually in a browser; these are separate from the unit tests.
@@ -489,6 +495,7 @@ of Sean's portion.
 - [x] Top-five Matplotlib chart that matches the ranked table.
 - [x] Analysis, simulator, and chart tests.
 - [x] Analysis method documentation and README updates.
+- [x] Full College Scorecard refresh and a missing-data checkbox on both pages.
 
 ## Partner integration
 
@@ -514,9 +521,11 @@ documented in the [analysis method](docs/analysis_method.md).
 
 - A full refresh makes about 62 API requests and takes about a minute. Without a
   refresh, the app uses the 40-institution sample.
-- The full dataset includes many small and specialty institutions. Many are missing
-  tuition, graduation, or earnings data, and small schools can report extreme values,
-  such as $0 tuition or a 100% graduation rate from a small group of students.
+- The full dataset includes many small and specialty institutions. About half are
+  missing at least one field (3,027 of 6,196 have every field), which the **Hide
+  colleges with missing data** checkbox can leave out. Small schools can also report
+  extreme values, such as $0 tuition or a 100% graduation rate from a small group of
+  students.
 - Official records can have missing or suppressed measures, and different measures
   may describe different populations and reporting years.
 - The local CSV workflow does not coordinate simultaneous refreshes or provide a
